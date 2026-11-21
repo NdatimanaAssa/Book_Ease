@@ -1,0 +1,211 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+enum PaymentMethod {
+  MTN_MOBILE_MONEY
+  AIRTEL_MONEY
+  CARD
+  SIMULATED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  phone     String?
+  role      Role     @default(CUSTOMER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings Booking[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model Facility {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  icon   String?
+  hotels Hotel[] @relation("HotelFacilities")
+
+  @@map("facilities")
+}
+
+model Hotel {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  address     String
+  city        String
+  country     String   @default("Rwanda")
+  latitude    Float?
+  longitude   Float?
+  starRating  Int      @default(3)
+  phone       String?
+  email       String?
+  website     String?
+  isActive    Boolean  @default(true)
+  isSample    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rooms      Room[]
+  images     HotelImage[]
+  facilities Facility[]   @relation("HotelFacilities")
+  reviews    Review[]
+
+  @@index([city])
+  @@index([starRating])
+  @@map("hotels")
+}
+
+model HotelImage {
+  id        String   @id @default(cuid())
+  url       String
+  caption   String?
+  isPrimary Boolean  @default(false)
+  hotelId   String
+  createdAt DateTime @default(now())
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId])
+  @@map("hotel_images")
+}
+
+model Room {
+  id            String   @id @default(cuid())
+  roomNumber    String
+  category      String
+  description   String?
+  pricePerNight Decimal  @db.Decimal(10, 2)
+  capacity      Int
+  totalQuantity Int      @default(3)
+  bedType       String?
+  floorNumber   Int?
+  size          Float?
+  isActive      Boolean  @default(true)
+  hotelId       String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  hotel    Hotel       @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  images   RoomImage[]
+  bookings Booking[]
+
+  @@unique([hotelId, roomNumber])
+  @@index([hotelId])
+  @@index([category])
+  @@index([pricePerNight])
+  @@map("rooms")
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  reviewerName String
+  rating       Int
+  comment      String
+  isSample     Boolean  @default(true)
+  hotelId      String
+  createdAt    DateTime @default(now())
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@unique([hotelId, reviewerName])
+  @@index([hotelId])
+  @@map("reviews")
+}
+
+model RoomImage {
+  id        String   @id @default(cuid())
+  url       String
+  caption   String?
+  isPrimary Boolean  @default(false)
+  roomId    String
+  createdAt DateTime @default(now())
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@map("room_images")
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  reference       String        @unique
+  checkIn         DateTime
+  checkOut        DateTime
+  guests          Int
+  totalNights     Int
+  totalPrice      Decimal       @db.Decimal(10, 2)
+  status          BookingStatus @default(PENDING)
+  specialRequests String?
+  guestName       String
+  guestEmail      String
+  guestPhone      String?
+  userId          String
+  roomId          String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id])
+  room    Room     @relation(fields: [roomId], references: [id])
+  payment Payment?
+
+  @@index([userId])
+  @@index([roomId])
+  @@index([status])
+  @@index([reference])
+  @@index([checkIn, checkOut])
+  @@map("bookings")
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  amount        Decimal       @db.Decimal(10, 2)
+  currency      String        @default("RWF")
+  method        PaymentMethod @default(SIMULATED)
+  status        PaymentStatus @default(UNPAID)
+  transactionId String?
+  paidAt        DateTime?
+  notes         String?
+  bookingId     String        @unique
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([status])
+  @@map("payments")
+}
