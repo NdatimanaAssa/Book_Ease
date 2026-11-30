@@ -98,10 +98,11 @@ FRONTEND_URL="http://localhost:5173"
 NODE_ENV="development"
 ```
 
-**Frontend** — `frontend/.env` is already correct:
+**Frontend** — create `frontend/.env` with:
 ```env
-VITE_API_URL="http://localhost:5000/api"
+VITE_API_URL="/api"
 ```
+The Vite development server proxies `/api` requests to `http://localhost:5000`. In production, route `/api` to the backend or set `VITE_API_URL` to the backend's public API URL; do not use `localhost` for a deployed frontend.
 
 ### 3. Install dependencies
 
@@ -363,7 +364,7 @@ cd backend && npx prisma generate
 ```
 
 **"Port 5000 already in use"**  
-Change `PORT` in `backend/.env` and update `VITE_API_URL` in `frontend/.env` to match.
+Change `PORT` in `backend/.env` and update the `/api` proxy target in `frontend/vite.config.js` to match.
 
 **"Module not found: cookie-parser"**  
 ```bash
@@ -371,4 +372,4 @@ cd backend && npm install
 ```
 
 **Frontend shows blank page or network errors**  
-Confirm the backend is running on port 5000 and `frontend/.env` contains `VITE_API_URL=http://localhost:5000/api`.
+Confirm the backend is running on port 5000 and `frontend/.env` contains `VITE_API_URL=/api`. For production, make sure `/api` is routed to the backend or configure its public API URL.

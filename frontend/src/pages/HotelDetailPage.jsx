@@ -48,7 +48,11 @@ const HotelDetailPage = () => {
   useEffect(() => {
     hotelService.getHotelById(id)
       .then(({ data }) => setHotel(data.data.hotel))
-      .catch(() => setError('Hotel not found.'))
+      .catch((err) => setError(
+        err.response?.status === 404
+          ? 'Hotel not found.'
+          : 'Unable to load this hotel right now. Please try again.'
+      ))
       .finally(() => setLoading(false));
   }, [id]);
 

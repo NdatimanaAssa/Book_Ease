@@ -17,6 +17,7 @@ const HotelsPage = () => {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [filters, setFilters] = useState({
@@ -34,6 +35,7 @@ const HotelsPage = () => {
 
   const fetchHotels = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
       const params = {};
       Object.entries(filters).forEach(([k, v]) => { if (v) params[k] = v; });
@@ -43,6 +45,7 @@ const HotelsPage = () => {
       setTotalPages(data.data.totalPages);
     } catch (err) {
       console.error(err);
+      setError('Unable to load hotels right now. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -222,6 +225,12 @@ const HotelsPage = () => {
                 </div>
               </div>
             ))}
+          </div>
+        ) : error ? (
+          <div className="text-center py-24">
+            <h3 className="text-xl font-semibold text-navy-900 mb-2">Hotels are temporarily unavailable</h3>
+            <p className="text-gray-500 mb-6">{error}</p>
+            <button onClick={fetchHotels} className="btn-primary">Try again</button>
           </div>
         ) : hotels.length === 0 ? (
           <div className="text-center py-24">
